@@ -165,55 +165,125 @@ scms-ai-pupr/
 
 ---
 
-## ⚙️ Cara Menjalankan Proyek (Panduan Instalasi Lokal)
+## ⚙️ Cara Menjalankan Proyek (Panduan Instalasi dari Awal)
 
-Pastikan perangkat Anda telah terinstal **Python 3.10+**. Ikuti 6 langkah berikut di terminal:
+Ada dua cara memasang aplikasi:
 
-### 1. Buat Virtual Environment (`venv`)
+* **Opsi A — Lokal dengan Python (`venv`)**: cocok untuk pengembangan dan menjalankan pengujian.
+* **Opsi B — Docker Compose**: aplikasi + PostgreSQL langsung jalan dalam container.
+
+### Prasyarat
+
+| Perangkat lunak | Wajib? | Keterangan |
+| :--- | :--- | :--- |
+| **Git** | Wajib | Untuk mengunduh (clone) repositori |
+| **Python 3.10+** | Wajib (Opsi A) | Diuji dengan Python 3.13 (image Docker memakai 3.12). Di Windows centang *Add python.exe to PATH* saat instalasi |
+| **PostgreSQL 14+** | Opsional | Bila tidak dipasang, aplikasi memakai **SQLite** (berkas `scms_dev.db`, tanpa instalasi apa pun) |
+| **Google Chrome / Microsoft Edge** | Untuk pengujian BDD & E2E | Selenium Manager mengunduh driver browser secara otomatis |
+| **Docker Desktop / Docker Engine** | Wajib (Opsi B) | Termasuk plugin `docker compose` |
+| **Node.js 18+** | Opsional | Hanya untuk mem-build ulang Tailwind CSS (lihat catatan di langkah 4) |
+
+> Pada contoh perintah di bawah, pengguna macOS/Linux bisa mengganti `python` dengan `python3` bila `python` tidak dikenali.
+
+---
+
+### Opsi A — Instalasi Lokal (Python `venv`)
+
+#### 1. Clone repositori lalu masuk ke foldernya
+```bash
+git clone https://github.com/AgilePemdigi-2026/SCMS-AI-PPL-PRAK.git
+cd SCMS-AI-PPL-PRAK
+```
+
+#### 2. Buat Virtual Environment (`venv`)
 ```bash
 python -m venv venv
 ```
 
-### 2. Aktifkan Virtual Environment
+#### 3. Aktifkan Virtual Environment
 * **Windows (PowerShell / CMD):**
   ```powershell
   venv\Scripts\activate
   ```
+  Bila PowerShell menolak dengan pesan *running scripts is disabled*, jalankan sekali `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, lalu ulangi perintah di atas.
 * **macOS / Linux:**
   ```bash
   source venv/bin/activate
   ```
+Awalan `(venv)` muncul di prompt terminal bila berhasil. Aktifkan ulang venv setiap kali membuka terminal baru.
 
-### 3. Instal Seluruh Dependensi Pustaka
+#### 4. Instal seluruh dependensi
 ```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
 > **Tailwind CSS tanpa CDN.** Halaman memakai `app/static/css/tailwind.css` yang sudah di-build dan ikut di-commit, jadi aplikasi (dan image Docker) tidak butuh Node.js maupun internet untuk tampil rapi. Node.js hanya dibutuhkan bila mengubah kelas Tailwind di template atau `app/static/js/`: jalankan `npm install` sekali, lalu `npm run build:css` (atau `npm run watch:css` saat mengembangkan), dan commit `tailwind.css` yang baru. `tests/test_css_lokal.py` gagal bila ada template yang kembali memakai CDN atau CSS belum di-build ulang untuk kelas yang dicek.
 
-### 4. Salin `.env.example` menjadi `.env` lalu sesuaikan
-Isi `DATABASE_URL` (tanpa `.env`, aplikasi memakai SQLite `scms_dev.db`) dan `SCMS_SECRET_KEY` (penanda tangan cookie sesi login).
+#### 5. Buat berkas `.env` dan pilih database
+Salin contoh konfigurasi:
+```bash
+cp .env.example .env        # macOS / Linux
+copy .env.example .env      # Windows (PowerShell / CMD)
+```
+Buka `.env` dengan editor teks, lalu pilih **salah satu** database:
+
+* **5a. SQLite (paling mudah, tanpa instalasi tambahan).** Beri tanda `#` di depan baris `DATABASE_URL`:
+  ```
+  # DATABASE_URL=postgresql+psycopg2://postgres:password_anda@localhost:5432/scms_pupr_db
+  ```
+  Tanpa `DATABASE_URL`, aplikasi memakai berkas `scms_dev.db` yang dibuat otomatis.
+  > ⚠️ Bila baris ini dibiarkan apa adanya tanpa PostgreSQL yang berjalan, seeder dan server gagal dengan pesan `connection to server at "localhost" ... port 5432 failed: Connection refused`.
+
+* **5b. PostgreSQL.** Pastikan layanan PostgreSQL berjalan, lalu buat database kosong (ganti `postgres` dengan nama user PostgreSQL Anda):
+  ```bash
+  psql -U postgres -c "CREATE DATABASE scms_pupr_db;"
+  ```
+  (Bisa juga lewat pgAdmin: *Databases → Create → Database…* dengan nama `scms_pupr_db`.) Lalu sesuaikan user, password, host, dan port di `.env`:
+  ```
+  DATABASE_URL=postgresql+psycopg2://postgres:PASSWORD_POSTGRES_ANDA@localhost:5432/scms_pupr_db
+  ```
+
+Isi juga `SCMS_SECRET_KEY` (penanda tangan cookie sesi login) dengan string acak. Buat nilainya dengan:
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
 
 `SCMS_PRODUKSI` (bawaan `0`): isi `1` di server produksi untuk **menyembunyikan alat bantu demo/pengujian** — blok "Kredensial Aktor untuk Pengujian" di `/Login`, tombol berkas uji coba (Sampel Valid, Uji Ukuran >10MB, Uji Non-Jalan) dan tombol "Isi Contoh Deskripsi" di `/lapor`, serta tombol "Simulasi Skenario Filter Kosong" di `/Dashboard`. Nilai dibaca setiap request (`app/konfigurasi.py::mode_produksi()`). `docker-compose.coolify.yml` memakai `1` secara bawaan; `docker-compose.yml` lokal dan `.env.docker.example` memakai `0`. Label "(simulasi)" / "Mode simulasi AI" tidak terpengaruh (mengikuti `SCMS_CV_BACKEND`).
 
-### 5. Inisialisasi & Isi Data Awal (Database Seeder)
+#### 6. Isi data awal (Database Seeder)
 > Database lama dari Sprint 1 tetap bisa dipakai: saat aplikasi dijalankan, kolom baru (koordinat laporan, alamat domisili) ditambahkan otomatis. Jalankan seeder hanya untuk mengisi ulang data contoh.
 > ⚠️ Seeder **menghapus seluruh tabel** lalu mengisinya ulang. Untuk database selain SQLite (mis. PostgreSQL) seeder menolak berjalan kecuali diberi `--force`.
 ```bash
-python -m database.seed            # SQLite lokal
-python -m database.seed --force    # PostgreSQL: hanya jika memang ingin mereset
+python -m database.seed            # SQLite (opsi 5a)
+python -m database.seed --force    # PostgreSQL (opsi 5b): hanya jika memang ingin mereset
 ```
+Bila berhasil, muncul pesan `✅ Database berhasil dibuat dan diisi dengan Data Mockup & Skenario BDD!`.
+
 > **Foto demo.** Laporan seed memakai foto di `app/static/demo/` (ikut di-commit dan masuk image Docker; `app/static/uploads/` hanya untuk unggahan warga dan disimpan di volume). Foto ini ilustrasi buatan `database/foto_demo.py` berlabel **"FOTO DEMO"**, bukan foto lapangan. Untuk membuat ulang: `python -m database.foto_demo`; untuk memakai foto lapangan sungguhan, simpan JPEG dengan nama yang sama di folder itu.
 
-### 6. Jalankan Pengujian Otomatis
+#### 7. Jalankan server aplikasi web
+```bash
+uvicorn app.main:app --reload
+```
+Bila port 8000 sudah dipakai program lain, tambahkan `--port 8001` dan ganti port pada alamat di bawah. Setelah server aktif, buka browser dan akses tautan berikut:
+* **Halaman Login Utama (`UC-K`):** `http://127.0.0.1:8000/Login`
+* **Form Pelaporan Warga 4 Langkah (`UC-A`, login Warga):** `http://127.0.0.1:8000/lapor`
+* **Dashboard Prioritas & Peta GIS (`UC-H`, login staf):** `http://127.0.0.1:8000/Dashboard`
+* **Verifikasi Laporan & Evaluasi AI (`UC-B`, login Admin/Kabid):** `http://127.0.0.1:8000/verifikasi`
+* **Penugasan Penilik Jalan & SPK (`UC-G`, login Admin/Kepala Bidang):** `http://127.0.0.1:8000/work-orders` (Penilik Jalan dialihkan ke Tugas Lapangan)
+
+**Cek instalasi berhasil:** login di `/Login` dengan `admin@dpupr.surabaya.go.id` dan kata sandi `password123` (lihat [Akun Kredensial Pengujian](#-akun-kredensial-pengujian-demo-login)). Halaman beralih ke Dashboard Prioritas & Peta GIS dan antrean prioritas menampilkan tiket `REP-2026-…` dari data seed. Peta memuat ubin OpenStreetMap dan Leaflet dari internet, jadi butuh koneksi internet.
+
+#### 8. Jalankan pengujian otomatis
 Pengujian **selalu** memakai database terpisah `scms_test.db`, sehingga database di `.env` tidak tersentuh.
 ```bash
-pytest -v                                      # semua 708 tes: 63 BDD + 4 E2E Selenium + 641 uji cepat (butuh Chrome/Edge)
-pytest tests/test_keamanan_dan_logika.py tests/test_sprint2.py tests/test_laporan_kinerja.py tests/test_audit_sprint2.py tests/test_tanpa_sla.py tests/test_tampilan_tiket.py tests/test_sprint3_risiko.py tests/test_sprint3_tutup.py tests/test_sprint3_temuan.py tests/test_sprint3_kunjungan.py tests/test_tanpa_notifikasi_gagal.py tests/test_sprint3_notifikasi_langsung.py tests/test_css_lokal.py tests/test_foto_demo.py tests/test_hardening_keamanan.py -v   # uji cepat saja, tanpa browser
-HEADLESS=1 pytest -v                           # browser tanpa jendela
+pytest -v                                          # semua 708 tes: 63 BDD + 4 E2E Selenium + 641 uji cepat (butuh Chrome/Edge)
+pytest tests --ignore=tests/step_definitions -v    # 641 uji cepat saja, tanpa browser
+HEADLESS=1 pytest -v                               # browser tanpa jendela
 ```
 
-### Membuat Laporan Pengujian
+#### Membuat laporan pengujian
 Keempat berkas di `reports/` dibuat ulang dengan tiga perintah berikut (butuh `pytest-html`, sudah ada di `requirements.txt`). Jalankan dari folder proyek dengan venv aktif. Perintah 1 harus dijalankan sebelum perintah 3, karena perintah 3 membaca `reports/cucumber.json`.
 ```bash
 # 1. BDD (63 skenario) + 4 E2E Selenium -> reports/cucumber.json + reports/selenium_e2e_report.html
@@ -227,17 +297,41 @@ python generate_bdd_report.py
 ```
 Di PowerShell, ganti awalan `HEADLESS=1 ` dengan `$env:HEADLESS = "1";` sebelum perintah. Hapus `HEADLESS=1` bila ingin melihat jendela browser. Pengelompokan sprint diatur di `SPRINT_UC` pada `generate_bdd_report.py` (Sprint 1: UC-K, A, B, G, H; Sprint 2: UC-C, D, E, F, I, J, L).
 
-### 7. Jalankan Server Aplikasi Web
-```bash
-uvicorn app.main:app --reload
-```
-Setelah server aktif, buka browser dan akses tautan berikut:
-* **Halaman Login Utama (`UC-K`):** `http://127.0.0.1:8000/Login`
-* **Form Pelaporan Warga 4 Langkah (`UC-A`, login Warga):** `http://127.0.0.1:8000/lapor`
-* **Dashboard Prioritas & Peta GIS (`UC-H`, login staf):** `http://127.0.0.1:8000/Dashboard`
-* **Verifikasi Laporan & Evaluasi AI (`UC-B`, login Admin/Kabid):** `http://127.0.0.1:8000/verifikasi`
-* **Penugasan Penilik Jalan & SPK (`UC-G`, login Admin/Kepala Bidang):** `http://127.0.0.1:8000/work-orders` (Penilik Jalan dialihkan ke Tugas Lapangan)
+---
 
+### Opsi B — Docker Compose (aplikasi + PostgreSQL)
+
+```bash
+git clone https://github.com/AgilePemdigi-2026/SCMS-AI-PPL-PRAK.git
+cd SCMS-AI-PPL-PRAK
+cp .env.docker.example .env.docker      # Windows: copy .env.docker.example .env.docker
+```
+Buka `.env.docker`, lalu isi minimal `POSTGRES_PASSWORD` dan `SCMS_SECRET_KEY` (buat dengan perintah `secrets.token_hex(32)` di langkah 5 Opsi A). Kemudian:
+```bash
+docker compose --env-file .env.docker up -d --build
+docker compose --env-file .env.docker run --rm app python -m database.seed --force   # sekali saja: isi data demo
+```
+Aplikasi terbuka di `http://localhost:8000/Login` (port diatur lewat `APP_PORT`). Perintah lain:
+```bash
+docker compose --env-file .env.docker logs -f app    # lihat log aplikasi
+docker compose --env-file .env.docker down           # hentikan (data tetap tersimpan di volume)
+```
+Untuk server produksi (Coolify) dipakai `docker-compose.coolify.yml` dengan `SCMS_PRODUKSI=1`.
+
+---
+
+### Mengatasi masalah instalasi
+
+| Gejala | Penyebab | Solusi |
+| :--- | :--- | :--- |
+| `connection to server at "localhost" ... port 5432 failed: Connection refused` | `.env` mengarah ke PostgreSQL yang belum berjalan/terpasang | Jalankan layanan PostgreSQL, atau pakai SQLite (langkah 5a) |
+| `database "scms_pupr_db" does not exist` | Database PostgreSQL belum dibuat | Jalankan `CREATE DATABASE scms_pupr_db;` (langkah 5b) |
+| `password authentication failed for user ...` | User/password di `DATABASE_URL` salah | Samakan dengan akun PostgreSQL Anda |
+| `RuntimeError: Refusing to drop all tables on postgresql...` | Pengaman seeder untuk database non-SQLite | Jalankan `python -m database.seed --force` |
+| `ModuleNotFoundError: No module named 'fastapi'` (atau modul lain) | venv belum aktif / dependensi belum terpasang | Aktifkan venv (langkah 3), lalu `pip install -r requirements.txt` |
+| `running scripts is disabled on this system` (PowerShell) | Kebijakan eksekusi PowerShell | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| `[Errno 98] Address already in use` / `[WinError 10048]` | Port 8000 dipakai program lain | `uvicorn app.main:app --reload --port 8001` |
+| Tes BDD/E2E gagal membuka browser | Chrome/Edge belum terpasang atau versinya tidak cocok dengan driver | Pasang/perbarui Chrome atau Edge, lalu ulangi; atau jalankan uji cepat saja |
 ---
 
 ## 🤖 Mode AI
