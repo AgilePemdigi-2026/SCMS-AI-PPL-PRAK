@@ -69,19 +69,21 @@ Alur status tiket: `Dilaporkan → Disetujui / Menunggu Inspeksi → (Menunggu P
 
 ---
 
-## 🗺️ Rencana Sprint 3 (Perencanaan — belum diimplementasikan)
+## ✅ Cakupan Fitur Sprint 3 (31 Skenario BDD)
 
-Rincian lengkap ada di [PRD bagian 5](prd.md#5-sprint-3--rencana): tujuan, backlog & penanggung jawab, carry-over Sprint 2, aturan bisnis baru/berubah (BR-1 foto tanpa deteksi, BR-2 hitung ulang setelah inspeksi, BR-4 status `Ditutup`, BR-5 tolak & tinjauan manual; BR-8 pengiriman notifikasi sempat dibuat lalu dihapus atas keputusan tim), diagram alur status, dan RBAC aksi baru.
+Seluruh backlog Sprint 3 dan carry-over Sprint 2 sudah **terimplementasi dan lulus pengujian**: 31 skenario di 8 file bertag `@sprint3` (29 skenario fitur + 2 skenario integrasi), dijalankan sebagai 32 kasus uji karena Scenario Outline rekomendasi tutup punya 2 contoh. Bersama Sprint 1 (17) dan Sprint 2 (14), totalnya **63 kasus uji BDD + 4 E2E Selenium, semuanya Passed**.
 
-| Backlog | PJ | Feature `@sprint3` (`tests/features/`) |
-| :--- | :--- | :--- |
-| Memperbarui Status Perbaikan & Notifikasi Otomatis (status `Ditutup`) | Rizaldi | `uc_b_tutup_tiket` |
-| Menerima Notifikasi Perubahan Status (badge & toast tanpa refresh, Notification API browser) | Alfarrel | `uc_i_push_notifikasi` |
-| Memantau Laporan Ringkasan Kinerja (grafik Chart.js) | Alfarrel | `uc_l_grafik_kinerja` |
-| ⚠️ Carry-over Sprint 2: hitung ulang risk score, temuan baru, kunjungan lanjutan, foto tanpa deteksi AI | Alfarrel / Alfarrel / Rizaldi / keduanya | `uc_e_hitung_ulang_risiko`, `uc_e_temuan_baru`, `uc_f_kunjungan_lanjutan`, `uc_a_tinjauan_manual` |
-| Integrasi & Pengujian BDD Seluruh Fitur | keduanya | semua feature di atas |
+Alur status tiket Sprint 3 menambah status akhir `Ditutup`: `Dilaporkan → Disetujui / Menunggu Inspeksi / Ditutup`, `Disetujui → Ditugaskan / Menunggu Penugasan`, `Terinspeksi → Dalam Proses / Ditutup`, `Dalam Proses → Selesai`. Rincian aturan bisnis ada di [PRD bagian 5](prd.md#5-sprint-3--implementasi): BR-1 foto tanpa deteksi, BR-2 hitung ulang setelah inspeksi, BR-4 status `Ditutup`, BR-5 tolak & tinjauan manual. BR-8 (pengiriman notifikasi) sempat dibuat lalu dihapus atas keputusan tim. PRD juga memuat diagram alur status dan RBAC aksi baru.
 
-Total **31 skenario** di 8 file bertag `@sprint3` (29 skenario fitur + 2 skenario integrasi). Feature ditulis sebelum kode dan dihubungkan ke step definition per bagian. **Terimplementasi:**
+| Backlog | PJ | Feature `@sprint3` (`tests/features/`) | Status |
+| :--- | :--- | :--- | :---: |
+| Memperbarui Status Perbaikan & Notifikasi Otomatis (status `Ditutup`) | Rizaldi | `uc_b_tutup_tiket` | ✅ Selesai |
+| Menerima Notifikasi Perubahan Status (badge & toast tanpa refresh, Notification API browser) | Alfarrel | `uc_i_push_notifikasi` | ✅ Selesai |
+| Memantau Laporan Ringkasan Kinerja (grafik Chart.js) | Alfarrel | `uc_l_grafik_kinerja` | ✅ Selesai |
+| Carry-over Sprint 2: hitung ulang risk score, temuan baru, kunjungan lanjutan, foto tanpa deteksi AI | Alfarrel / Alfarrel / Rizaldi / keduanya | `uc_e_hitung_ulang_risiko`, `uc_e_temuan_baru`, `uc_f_kunjungan_lanjutan`, `uc_a_tinjauan_manual` | ✅ Selesai |
+| Integrasi & Pengujian BDD Seluruh Fitur | keduanya | semua feature di atas | ✅ Selesai |
+
+Rincian implementasi per bagian:
 * Bagian 1A — hitung ulang Risk Score setelah inspeksi (`uc_e_hitung_ulang_risiko` + 21 uji cepat di `tests/test_sprint3_risiko.py`); form inspeksi mewajibkan konfirmasi kategori dan tingkat kerusakan lapangan.
 * Bagian 1B — status akhir **`Ditutup`** dengan alasan wajib (tombol **Tolak** di Verifikasi; **Rekomendasikan Tutup** oleh penilik lalu **Konfirmasi Tutup Tiket** / **Tolak Rekomendasi** oleh Admin, SPK ditahan selama tertunda) dan **tinjauan manual** (AI tidak pernah menolak foto valid): `uc_b_tutup_tiket`, `uc_a_tinjauan_manual`, Scenario Outline rekomendasi tutup, skenario UC-A yang direvisi, + 53 uji cepat di `tests/test_sprint3_tutup.py`. Label tinjauan manual hanya hilang bila laporan terdeteksi AI digabung selama tiket masih `Dilaporkan` (keputusan tim 5.9 no. 10).
 * Bagian 2A — **temuan baru** oleh Penilik Jalan (`uc_e_temuan_baru`, + 31 uji cepat di `tests/test_sprint3_temuan.py`): form "Catat Temuan Baru" di Tugas Lapangan (foto, kategori, deskripsi, titik peta) memakai alur laporan warga yang sama (BR-1/BR-2/BR-3); tiket baru bersumber "Temuan Penilik" tanpa warga pelapor dan tanpa notifikasi warga. `laporan.id_warga` kini boleh kosong (migrasi otomatis: PostgreSQL `DROP NOT NULL`, SQLite bangun ulang tabel tanpa kehilangan data).
@@ -90,8 +92,6 @@ Total **31 skenario** di 8 file bertag `@sprint3` (29 skenario fitur + 2 skenari
 * Bagian 4 — **grafik Laporan Kinerja** (`uc_l_grafik_kinerja`, step di `tests/step_definitions/test_uc_l.py`, + 7 uji cepat di `tests/test_laporan_kinerja.py`): empat grafik Chart.js 4.4.1 di `/laporan-kinerja` (tren tiket masuk vs selesai per minggu Senin–Minggu WIB, distribusi prioritas, rata-rata durasi per tahap, rekap selesai/aktif per wilayah). Angka grafik dibuat oleh `data_grafik()` dari struktur yang sama dengan tabel dan ditaruh di `#dataGrafikKinerja` (JSON) sehingga bisa diuji tanpa canvas. Mengikuti filter periode/wilayah; tiket `Ditutup` tidak masuk grafik; periode kosong tanpa grafik. Bila Chart.js gagal dimuat, muncul pesan dan tabel tetap lengkap.
 * Bagian 5 — **notifikasi tanpa refresh** (`uc_i_push_notifikasi`, step di `tests/step_definitions/test_uc_i_push_notifikasi.py`, + 30 uji cepat di `tests/test_sprint3_notifikasi_langsung.py`): halaman warga (Beranda, Buat Laporan, Lacak, Notifikasi) memanggil `GET /api/notifikasi/belum-dibaca` setiap `SCMS_POLL_NOTIF_DETIK` detik (bawaan 15; tes memakai 1). Badge `#badgeNotif` diperbarui tanpa memuat ulang, notifikasi yang belum tampil memunculkan toast `#toastNotif`, dan bila warga mengizinkan, notifikasi browser (Notification API) berjudul "Status laporan <ID> diperbarui". Izin ditolak atau browser tanpa API: toast saja, tanpa galat. Endpoint hanya untuk Warga (tanpa login 401 tanpa data, staf 403). Tombol "Aktifkan notifikasi browser" ada di halaman Notifikasi. Tanpa Web Push/VAPID/service worker.
 * Bagian 6 — **integrasi seluruh fitur** (`integrasi_alur_penuh`, step di `tests/step_definitions/test_integrasi_alur_penuh.py`): satu tiket dibawa melewati semua aktor dan status lewat rute web sungguhan (login per aktor, form POST, halaman dan endpoint JSON), tanpa menyiapkan status di database. Jalur perbaikan: laporan warga → Disetujui → Ditugaskan → inspeksi (Risk Score dihitung ulang) → SPK → Selesai → rating, dengan pemeriksaan linimasa, satu notifikasi per perubahan status yang tampil di halaman Notifikasi warga, dan Laporan Kinerja (grafik + tabel). Jalur tolak: laporan → Tolak (`Ditutup`) dengan alasan di notifikasi, rating ditolak, dan tiket tampil terpisah di Laporan Kinerja tanpa grafik. `generate_bdd_report.py` kini mengelompokkan fitur bertag `@sprint3` sebagai Sprint 3.
-
-Skenario lain belum dihubungkan dan belum ikut dijalankan `pytest`.
 
 ---
 
@@ -139,7 +139,7 @@ scms-ai-pupr/
 │   └── sequence_diagrams/           # File PlantUML (.puml) Sequence Diagram 12 Use Case
 ├── tests/
 │   ├── features/                    # Spesifikasi skenario Gherkin (.feature)
-│   ├── step_definitions/            # Pytest-BDD: 17 skenario Sprint 1 + 14 skenario Sprint 2 + 4 E2E Selenium
+│   ├── step_definitions/            # Pytest-BDD: 17 Sprint 1 + 14 Sprint 2 + 32 Sprint 3 + 4 E2E Selenium
 │   ├── test_keamanan_dan_logika.py  # Uji cepat Sprint 1: hak akses, unggah foto, deduplikasi, risk score
 │   ├── test_sprint2.py              # Uji cepat Sprint 2: hak akses, kepemilikan data, alur status, notifikasi
 │   ├── test_laporan_kinerja.py      # Uji cepat UC-L: hak akses, durasi per tahap, umur tiket aktif, filter, ekspor CSV
@@ -295,7 +295,7 @@ HEADLESS=1 python -m pytest --html=reports/dokumentasi_testing_scms.html --self-
 # 3. reports/cucumber.json -> reports/cucumber_bdd_report.html (dikelompokkan Sprint 1 / Sprint 2 / Sprint 3)
 python generate_bdd_report.py
 ```
-Di PowerShell, ganti awalan `HEADLESS=1 ` dengan `$env:HEADLESS = "1";` sebelum perintah. Hapus `HEADLESS=1` bila ingin melihat jendela browser. Pengelompokan sprint diatur di `SPRINT_UC` pada `generate_bdd_report.py` (Sprint 1: UC-K, A, B, G, H; Sprint 2: UC-C, D, E, F, I, J, L).
+Di PowerShell, ganti awalan `HEADLESS=1 ` dengan `$env:HEADLESS = "1";` sebelum perintah. Hapus `HEADLESS=1` bila ingin melihat jendela browser. Pengelompokan sprint diatur di `SPRINT_UC` pada `generate_bdd_report.py` (Sprint 1: UC-K, A, B, G, H; Sprint 2: UC-C, D, E, F, I, J, L; Sprint 3: semua feature bertag `@sprint3`).
 
 ---
 
