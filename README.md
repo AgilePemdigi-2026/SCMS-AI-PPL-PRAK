@@ -230,7 +230,7 @@ Buka `.env` dengan editor teks, lalu pilih **salah satu** database:
 
 * **5a. SQLite (paling mudah, tanpa instalasi tambahan).** Beri tanda `#` di depan baris `DATABASE_URL`:
   ```
-  # DATABASE_URL=postgresql+psycopg2://postgres:password_anda@localhost:5432/scms_pupr_db
+  python -c "import re,secrets,pathlib; p=pathlib.Path('.env'); s=p.read_text(); s=re.sub(r'(?m)^DATABASE_URL=', '# DATABASE_URL=', s); s=re.sub(r'(?m)^SCMS_SECRET_KEY=.*', 'SCMS_SECRET_KEY='+secrets.token_hex(32), s); p.write_text(s); print('OK: .env memakai SQLite dan secret key baru')"
   ```
   Tanpa `DATABASE_URL`, aplikasi memakai berkas `scms_dev.db` yang dibuat otomatis.
   > ⚠️ Bila baris ini dibiarkan apa adanya tanpa PostgreSQL yang berjalan, seeder dan server gagal dengan pesan `connection to server at "localhost" ... port 5432 failed: Connection refused`.
