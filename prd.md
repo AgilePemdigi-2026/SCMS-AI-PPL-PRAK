@@ -159,7 +159,7 @@ stateDiagram-v2
 Tanpa login: halaman dialihkan ke `/Login`; endpoint JSON polling mengembalikan `401` tanpa data.
 
 ### 5.7 Skenario BDD Sprint 3 (`@sprint3`)
-Semula 33 skenario di 8 file baru `tests/features/`, ditulis sebelum kode. Setelah `uc_i_kirim_ulang_notifikasi.feature` (4 skenario) dihapus bersama BR-8, tersisa **31 skenario di 7 file**, semuanya sudah dihubungkan ke step definition dan **lulus** (32 kasus uji, karena Scenario Outline rekomendasi tutup punya 2 contoh). Data seed yang dipakai ditulis di komentar tiap file.
+Semula 33 skenario di 8 file baru `tests/features/`, ditulis sebelum kode. Setelah `uc_i_kirim_ulang_notifikasi.feature` (4 skenario) dihapus bersama BR-8, tersisa 29 skenario di 7 file. Bagian 6 menambahkan `integrasi_alur_penuh.feature` (2 skenario), sehingga totalnya **31 skenario di 8 file**, semuanya sudah dihubungkan ke step definition dan **lulus** (32 kasus uji, karena Scenario Outline rekomendasi tutup punya 2 contoh). Data seed yang dipakai ditulis di komentar tiap file.
 
 | Feature | Skenario | PJ |
 | :--- | :---: | :--- |
